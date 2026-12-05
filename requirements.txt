@@ -1,0 +1,9 @@
+# Jalankan dari direktori: Project Final/
+# Perintah: streamlit run app/app.py
+
+streamlit==1.41.0
+plotly==5.24.1
+pandas
+scikit-learn
+joblib
+Sastrawi

@@ -1,0 +1,7 @@
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/
+.vscode/
+.env
+data/raw/checkpoint_*.csv
+232410102020_Muhammad Rizal Satria Prihadi_Tugas 3.docx
