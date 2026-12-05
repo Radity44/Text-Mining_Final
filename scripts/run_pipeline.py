@@ -79,7 +79,15 @@ print(f"Dataset final tersimpan di: {FINAL_PATH} ({len(df_clean)} baris)")
 print(f"Rata-rata token mentah : {df_clean['token_count_raw'].mean():.1f}")
 print(f"Rata-rata token bersih : {df_clean['token_count_clean'].mean():.1f}")
 
-print("\n=== FASE 4 & 5: EKSTRAKSI FITUR TF-IDF ===")
+print("\n=== FASE 4 & 5: DATA SPLITTING & EKSTRAKSI FITUR TF-IDF (NO DATA LEAKAGE) ===")
+X_text = df_clean["clean_text"].fillna("")
+y = df_clean["category"]
+
+# Split data di awal sebelum fit TfidfVectorizer agar tidak terjadi data leakage
+X_train_text, X_test_text, y_train, y_test = train_test_split(
+    X_text, y, test_size=0.2, random_state=42, stratify=y
+)
+
 vectorizer = TfidfVectorizer(
     max_features=5000,
     min_df=2,
@@ -87,38 +95,36 @@ vectorizer = TfidfVectorizer(
     sublinear_tf=True
 )
 
-X_tfidf = vectorizer.fit_transform(df_clean["clean_text"])
-y = df_clean["category"]
+# Fit HANYA pada data latih (960 dokumen), lalu transform pada data uji (240 dokumen)
+X_train = vectorizer.fit_transform(X_train_text)
+X_test = vectorizer.transform(X_test_text)
 
-n_docs, n_features = X_tfidf.shape
+n_docs, n_features = X_train.shape
 total_elements = n_docs * n_features
-nnz = X_tfidf.nnz
+nnz = X_train.nnz
 zero_elements = total_elements - nnz
 sparsity = (zero_elements / total_elements) * 100
 density = (nnz / total_elements) * 100
 
-print(f"Jumlah dokumen (baris)  : {n_docs}")
-print(f"Jumlah fitur (kolom)    : {n_features} kata unik")
-print(f"Total elemen matriks    : {total_elements:,}")
-print(f"Elemen non-zero         : {nnz:,}")
-print(f"Elemen zero             : {zero_elements:,}")
-print(f"Sparsity                : {sparsity:.2f}%")
-print(f"Density                 : {density:.2f}%")
+print(f"Data Latih (fit_transform) : {X_train.shape[0]} dokumen")
+print(f"Data Uji (transform)       : {X_test.shape[0]} dokumen")
+print(f"Jumlah fitur (kolom)       : {n_features} kata unik")
+print(f"Total elemen matriks latih : {total_elements:,}")
+print(f"Elemen non-zero            : {nnz:,}")
+print(f"Elemen zero                : {zero_elements:,}")
+print(f"Sparsity                   : {sparsity:.2f}%")
+print(f"Density                    : {density:.2f}%")
 
 feature_names = np.array(vectorizer.get_feature_names_out())
-print("\n=== TOP 5 KATA KUNCI PER KATEGORI ===")
-for cat in sorted(df_clean["category"].unique()):
-    idx = df_clean[df_clean["category"] == cat].index
-    mean_tfidf = np.asarray(X_tfidf[idx].mean(axis=0)).ravel()
+print("\n=== TOP 5 KATA KUNCI PER KATEGORI (DATA LATIH) ===")
+for cat in sorted(y_train.unique()):
+    mask = (y_train.values == cat)
+    mean_tfidf = np.asarray(X_train[mask].mean(axis=0)).ravel()
     top_indices = mean_tfidf.argsort()[::-1][:5]
     top_terms = [f"{feature_names[i]} ({mean_tfidf[i]:.4f})" for i in top_indices]
     print(f"[{cat.upper():<9}]: " + ", ".join(top_terms))
 
 print("\n=== FASE 6 & 7: PELATIHAN & EVALUASI NAIVE BAYES ===")
-X_train, X_test, y_train, y_test = train_test_split(
-    X_tfidf, y, test_size=0.2, random_state=42, stratify=y
-)
-
 model_nb = MultinomialNB(alpha=1.0)
 model_nb.fit(X_train, y_train)
 y_pred = model_nb.predict(X_test)

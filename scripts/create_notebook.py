@@ -189,7 +189,14 @@ FINAL_PATH = "../data/final/final_dataset.csv"
 df_clean.to_csv(FINAL_PATH, index=False, encoding="utf-8-sig")
 print(f"Dataset final tersimpan di: {FINAL_PATH} ({len(df_clean)} baris)")
 
-# Ekstraksi Fitur TF-IDF
+# Split Data di Awal (80% Latih, 20% Uji, Stratified) untuk Mencegah Data Leakage
+X_text = df_clean["clean_text"].fillna("")
+y = df_clean["category"]
+X_train_text, X_test_text, y_train, y_test = train_test_split(
+    X_text, y, test_size=0.2, random_state=42, stratify=y
+)
+
+# Ekstraksi Fitur TF-IDF (Fit HANYA pada Data Latih!)
 vectorizer = TfidfVectorizer(
     max_features=5000,
     min_df=2,
@@ -197,18 +204,18 @@ vectorizer = TfidfVectorizer(
     sublinear_tf=True
 )
 
-X_tfidf = vectorizer.fit_transform(df_clean["clean_text"])
-y = df_clean["category"]
+X_train = vectorizer.fit_transform(X_train_text)
+X_test = vectorizer.transform(X_test_text)
 
-# Statistik Matriks TF-IDF
-n_docs, n_features = X_tfidf.shape
+# Statistik Matriks TF-IDF (Data Latih: 960 dokumen)
+n_docs, n_features = X_train.shape
 total_elements = n_docs * n_features
-nnz = X_tfidf.nnz
+nnz = X_train.nnz
 zero_elements = total_elements - nnz
 sparsity = (zero_elements / total_elements) * 100
 density = (nnz / total_elements) * 100
 
-print("\\n=== STATISTIK MATRIKS TF-IDF ===")
+print("\\n=== STATISTIK MATRIKS TF-IDF (DATA LATIH) ===")
 print(f"Jumlah dokumen (baris)  : {n_docs}")
 print(f"Jumlah fitur (kolom)    : {n_features} kata unik")
 print(f"Total elemen matriks    : {total_elements:,}")
@@ -219,13 +226,13 @@ print(f"Density                 : {density:.2f}%")"""
 ))
 
 cells.append(nbf.v4.new_code_cell(
-"""# Analisis Top 10 Term TF-IDF per Kategori
+"""# Analisis Top 10 Term TF-IDF per Kategori (pada Data Latih)
 feature_names = np.array(vectorizer.get_feature_names_out())
 
 print("=== TOP 10 KATA KUNCI (TF-IDF RATA-RATA TERTINGGI) PER KATEGORI ===")
-for cat in sorted(df_clean["category"].unique()):
-    idx = df_clean[df_clean["category"] == cat].index
-    mean_tfidf = np.asarray(X_tfidf[idx].mean(axis=0)).ravel()
+for cat in sorted(y_train.unique()):
+    mask = (y_train.values == cat)
+    mean_tfidf = np.asarray(X_train[mask].mean(axis=0)).ravel()
     top_indices = mean_tfidf.argsort()[::-1][:10]
     top_terms = [(feature_names[i], round(mean_tfidf[i], 4)) for i in top_indices]
     print(f"\\nKategori [{cat.upper()}]:")
@@ -239,12 +246,7 @@ cells.append(nbf.v4.new_markdown_cell(
 ))
 
 cells.append(nbf.v4.new_code_cell(
-"""# Train-Test Split (80% Latih, 20% Uji, Stratified)
-X_train, X_test, y_train, y_test = train_test_split(
-    X_tfidf, y, test_size=0.2, random_state=42, stratify=y
-)
-
-print(f"Data Latih : {X_train.shape[0]} dokumen")
+"""print(f"Data Latih : {X_train.shape[0]} dokumen")
 print(f"Data Uji   : {X_test.shape[0]} dokumen")
 
 # Pelatihan Multinomial Naive Bayes

@@ -32,15 +32,17 @@ def get_tfidf_matrix():
 
 @st.cache_data(show_spinner=False)
 def get_all_model_results():
-    """Hitung hasil semua model (NB, SVM, LR) sekali lalu cache."""
+    """Hitung hasil semua model (NB, SVM, LR) pada split yang bebas data leakage."""
     vectorizer, model_nb = load_model()
     df = load_dataset()
-    X = vectorizer.transform(df["clean_text"].fillna(""))
+    X_text = df["clean_text"].fillna("")
     y = df["category"]
 
-    X_train, X_test, y_train, y_test = train_test_split(
-        X, y, test_size=0.2, random_state=42, stratify=y
+    X_train_text, X_test_text, y_train, y_test = train_test_split(
+        X_text, y, test_size=0.2, random_state=42, stratify=y
     )
+    X_train = vectorizer.transform(X_train_text)
+    X_test = vectorizer.transform(X_test_text)
 
     results = {}
     labels = sorted(y.unique())
