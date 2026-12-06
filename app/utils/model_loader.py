@@ -58,7 +58,7 @@ def get_all_model_results():
     results["Linear SVM"] = _build_result(y_test, y_pred_svm, labels, None)
 
     # Logistic Regression
-    lr = LogisticRegression(max_iter=1000, random_state=42, solver="lbfgs", multi_class="multinomial")
+    lr = LogisticRegression(max_iter=1000, random_state=42, solver="lbfgs")
     lr.fit(X_train, y_train)
     y_pred_lr = lr.predict(X_test)
     results["Logistic Regression"] = _build_result(y_test, y_pred_lr, labels, None)
