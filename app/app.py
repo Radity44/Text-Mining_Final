@@ -140,14 +140,19 @@ PAGES = ["Home", "Dataset", "Hasil Preprocessing", "TF-IDF Statistics",
 if "page" not in st.session_state:
     st.session_state.page = "Home"
 
-def set_page(p):
-    st.session_state.page = p
+# Tangkap parameter URL lebih dulu sebelum merender navbar agar highlight aktif selalu sinkron
+query_params = st.query_params
+if "nav" in query_params:
+    nav_val = query_params["nav"]
+    if nav_val in PAGES:
+        st.session_state.page = nav_val
+
+page = st.session_state.page
 
 # Render top navbar
-active = st.session_state.page
 nav_links = ""
 for p in PAGES:
-    cls = "active" if p == active else ""
+    cls = "active" if p == page else ""
     nav_links += f'<a class="{cls}" href="?nav={p}" target="_self">{p}</a>'
 
 st.markdown(f"""
@@ -156,15 +161,6 @@ st.markdown(f"""
     <div class="topnav-links">{nav_links}</div>
 </div>
 """, unsafe_allow_html=True)
-
-# Tangkap parameter URL untuk navigasi
-query_params = st.query_params
-if "nav" in query_params:
-    nav_val = query_params["nav"]
-    if nav_val in PAGES:
-        st.session_state.page = nav_val
-
-page = st.session_state.page
 
 
 # ─────────────────────────────────────────────
